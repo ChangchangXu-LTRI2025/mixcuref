@@ -5,7 +5,14 @@
 #### Last modified Jan 12 2026 for multiple variables as covariates ##
 ######################################################################
 
-mixcure.penal.est <- function(formula, data, init, pl, iterlim = 200) { 
+mixcure.penal.est <- function(formula, data, init = NULL, pl = FALSE, iterlim = 200,
+                             cure_only = NULL, latency_only = NULL) {
+  if (length(cure_only) || length(latency_only)) {
+    return(mixcure.penal.sep.est(formula = formula, data = data, init = init,
+                                pl = pl, iterlim = iterlim, cure_only = cure_only,
+                                latency_only = latency_only))
+  }
+
 require(splines)
 require(survival)
 require(abind)
@@ -16,6 +23,7 @@ require(abind)
   survt <- design.matrix[,1];
   
   design.matrix <- model.matrix(formula, data = design.matrix);
+  if (is.null(init)) init <- c(rep(0, 2L * ncol(design.matrix)), 1)
   
   # index ranges of coefficients of glm and cox models
   index.cure.v <- 1 : ncol(design.matrix); 

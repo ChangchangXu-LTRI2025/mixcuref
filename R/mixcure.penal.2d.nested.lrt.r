@@ -5,7 +5,32 @@
 #### previously 'mixcure.penal.ESTV.nested.r' ##
 ################################################
 
-mixcure.penal.2d.nested.lrt <- function(formula, data, init, pl, loglik, iterlim = 200) {
+mixcure.penal.2d.nested.lrt <- function(formula, data, init = NULL, pl = FALSE,
+                                        loglik = NULL, iterlim = 200,
+                                        cure_only = NULL, latency_only = NULL) {
+  if (length(cure_only) || length(latency_only)) {
+    model <- mixcure_profile_model(formula, data, init, cure_only, latency_only)
+    fit <- mixcure_profile_fit(model, pl = pl, iterlim = iterlim, hessian = FALSE)
+    if (!is.null(loglik) &&
+        (!is.numeric(loglik) || length(loglik) != 1L || !is.finite(loglik) ||
+         !isTRUE(all.equal(as.numeric(loglik), -fit$minimum, tolerance = 1e-7)))) {
+      stop("'loglik' does not match the reference fit for the selected components.",
+           call. = FALSE)
+    }
+
+    pairs <- intersect(names(model$cure), names(model$latency))
+    tests <- vapply(pairs, function(column) {
+      parameters <- c(model$cure[[column]], model$latency[[column]])
+      .mixcure_component_lr(model, fit, parameters, pl, iterlim)
+    }, c(loglik.part = 0, llr = 0, pval = 0))
+
+    return(structure(list(
+      coefficients = tests,
+      loglik = -fit$minimum,
+      component_terms = list(cure = names(model$cure), latency = names(model$latency))
+    ), class = c("mixcure.2d.nested.lrt", "list")))
+  }
+
 require(splines)
 require(survival)
 require(abind)

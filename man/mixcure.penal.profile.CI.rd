@@ -1,69 +1,53 @@
-\name{mixcure.penal.profile.nested}
-\alias{mixcure.penal.profile.nested}
-%- Also NEED an '\alias' for EACH other topic documented here.
-\title{
-mixcure.penal.profile.nested
-}
+\name{mixcure.penal.profile.CI}
+\alias{mixcure.penal.profile.CI}
+\title{Profile likelihood intervals for mixture cure coefficients}
 \description{
-Profile likelihood confidence interval (PLCI) at alpha level (alpha=0.05 as default) for estimated parameter (MLE or FT-PLE). The PLCI endpoints of single parameter theta, are identified as intersects of profile likelihood function of theta and maximum loglikelihood value subtract 1/2 times chi square distribution (df=1) at level alpha. For FT-PLE the reduced model, nested deviance method was applied to determine the dimension of information matrix dim(I) in the penalty.
+Computes profile likelihood confidence intervals for the cure and latency
+regression coefficients of a Weibull mixture cure model. The objective is the
+ordinary likelihood or the Firth-type penalized likelihood.
 }
 \usage{
-mixcure.penal.profile.CI.nested(formula, data, init, pl, apct = 0.05, LRT.pval = F, iterlim=200)
+mixcure.penal.profile.CI(formula, data, init = NULL, pl = FALSE,
+  apct = 0.05, LRT.pval = FALSE, iterlim = 200,
+  cure_only = NULL, latency_only = NULL)
 }
-%- maybe also 'usage' for other objects documented here.
 \arguments{
-  \item{formula}{
-MC model specification in the form of a conventional survival model, i.e., Surv()~. Note the whatever x variables specified in the latency part of the model are assumed to be also regressed on in the incidence part, and vice versa.
-}
-  \item{data}{
-  a data object in the form of dataframe.
-  }
-  \item{init}{
-  a vector of initial values input for the optimization of the vector of parameters specified in the likelihood. Usually, specified in the order of 1) regression parameters for the incidence part, 2) regression parameters for the latency part, and 3) the shape parameter of Weibull hazard function for the latency part.
-  }
-  \item{pl}{
-  if TRUE, uses FT-PL; otherwise uses the usual likelihood for the model.
-  }
-  \item{iterlim}{
-  specifies the number of maximum iterations for model parameter optimization. DEFAULT set to 200.
-  }
-  \item{apct}{
-  specifies the alpha level of confidence interval bounds. DEFAULT set to 0.05.
-  }
-  \item{LRT.pval}{
-  specifies if needs to calculate LRT p-values at the same time. DEFAULT set to FALSE.
-  }
+  \item{formula}{A right-censored survival formula containing every candidate covariate.}
+  \item{data}{A data frame containing the response and covariates.}
+  \item{init}{Initial parameters in incidence, latency, and Weibull shape order.
+  Include a position for each design column in both components even if a term is
+  restricted to one component. The component-specific path uses default initial
+  values when this is \code{NULL}. Supply starting values when using the original
+  shared-design path.}
+  \item{pl}{Use Firth-type penalized likelihood if \code{TRUE}.}
+  \item{apct}{Total tail probability for the intervals.}
+  \item{LRT.pval}{If \code{TRUE}, include the one-degree-of-freedom likelihood-ratio
+  test p-value for each coefficient in a component-specific fit.}
+  \item{iterlim}{Maximum number of iterations for each optimizer call.}
+  \item{cure_only}{Character vector of formula terms to include in the cure
+  predictor only. A factor term selects all its contrast columns.}
+  \item{latency_only}{Character vector of formula terms to include in the
+  latency predictor only. All other columns remain shared.}
 }
 \details{
-see mixcure.penal.est
+For a component-specific fit, each interval fixes one retained coefficient
+and profiles over the other parameters. The endpoints use a one-degree-of-freedom
+chi-square cutoff. Under penalization the reference and constrained objectives
+both use the information matrix for the selected model, including the fixed
+coefficient. Coefficients excluded by the component specification are absent
+from that model and its penalty.
 }
 \value{
-The mixcure.penal.profile.CI.nested function returns an object of class 'mixcure.plci' that encompasses a list of the followings:
-  \item{coefficients}{contains 3 tables of parameter estimates with lower bounds and upper bounds of PLCIs: i) 'CURE' table for regression parameters of the incidence part; ii) 'SURVIVAL' table for regression parameters of the latency part; iii) 'ALPHA' table for shape parameter of the Weibull baseline hazard function in the latency part.}
+An object of class \code{"mixcure"}. Its \code{coefficients} list contains
+the cure and latency tables with coefficient estimates, exponentiated estimates,
+and interval endpoints. For a component-specific model, the output also reports
+the estimated Weibull shape, the reference log likelihood or penalized log
+likelihood, the confidence level, and the retained design columns.
 }
-\references{
-Bull (2007); Heinze (2013)
-}
-\author{
-Changchang Xu
-}
-
+\references{Bull (2007). Heinze (2013).}
+\author{Changchang Xu}
 \examples{
-# Begin Example
-
 data(ANNbcBMdat1)
-# Fit the MC model using maximum likelihoodlizards.
-mc.mle.plci1 <- mixcure.penal.profile.CI(Surv(Time, CENS == 1) ~ Her2,data=ANNbcBMdat1,init=c(1,-0.1,-10,1,1), pl=F)
-# Now the bias-reduced fit:
-mc.ple.plci1 <- mixcure.penal.profile.CI(Surv(Time, CENS == 1) ~ Her2,data=ANNbcBMdat1,init=c(1,-0.1,-10,1,1), pl=T)
-
+mixcure.penal.profile.CI(survival::Surv(Time, CENS == 1) ~ Her2,
+  data = ANNbcBMdat1, latency_only = "Her2")
 }
-% Add one or more standard keywords, see file 'KEYWORDS' in the
-% R documentation directory (show via RShowDoc("KEYWORDS")):
-% \keyword{ ~kwd1 }
-% \keyword{ ~kwd2 }
-% Use only one keyword per line.
-% For non-standard keywords, use \concept instead of \keyword:
-% \concept{ ~cpt1 }
-% \concept{ ~cpt2 }
-% Use only one concept per line.

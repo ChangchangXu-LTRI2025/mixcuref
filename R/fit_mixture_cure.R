@@ -4,10 +4,10 @@
 #' incidence and latency formulas (as used by the meta-layer package) and
 #' constructs a single survival regression formula for the mixcuref estimator.
 #'
-#' The current mixcuref engine uses a single covariate design matrix for both the
-#' cure (incidence) and survival (latency) components. Therefore, this wrapper
-#' takes the union of covariates appearing on the right-hand sides of
-#' \code{incidence} and \code{latency}.
+#' This wrapper takes the union of terms on the right-hand sides of
+#' \code{incidence} and \code{latency}. Terms enter both model components by
+#' default. The \code{cure_only} and \code{latency_only} control options assign
+#' selected terms to one component.
 #'
 #' @param incidence Formula for the incidence (cure) part. Only the right-hand
 #'   side is used; any left-hand side is ignored.
@@ -25,6 +25,10 @@
 #'     \item \code{init}: numeric vector of initial parameter values. If not
 #'       supplied, a default vector of zeros is used with Weibull shape
 #'       initialized at 1.
+#'     \item \code{cure_only}: character vector of formula terms used only in
+#'       the cure component.
+#'     \item \code{latency_only}: character vector of formula terms used only
+#'       in the latency component.
 #'   }
 #'
 #' @return An object of class \code{"mixcure"} (a list) returned by
@@ -69,20 +73,13 @@ fit_mixture_cure <- function(incidence, latency, time, status, data, control = l
   pl <- isTRUE(control$pl)
   iterlim <- if (!is.null(control$iterlim)) as.integer(control$iterlim) else 200L
 
-  # Compute default init if not provided
-  init <- control$init
-  if (is.null(init)) {
-    mf <- stats::model.frame(surv_formula, data = dat, na.action = stats::na.omit)
-    X <- stats::model.matrix(surv_formula, data = mf)
-    k <- ncol(X)
-    init <- c(rep(0, 2 * k), 1)  # last element is Weibull shape > 0
-  }
-
   mixcure.penal.est(
     formula = surv_formula,
     data = dat,
-    init = init,
+    init = control$init,
     pl = pl,
-    iterlim = iterlim
+    iterlim = iterlim,
+    cure_only = control$cure_only,
+    latency_only = control$latency_only
   )
 }

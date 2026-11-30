@@ -6,7 +6,37 @@
 #### previously 'mixcure.penal.ESTV.nested1d.r'  ##
 ###################################################
 
-mixcure.penal.1d.nested.lrt <- function(formula, data, init0, init1, pl, iterlim = 200) {
+mixcure.penal.1d.nested.lrt <- function(formula, data, init0 = NULL, init1 = NULL,
+                                        pl = FALSE, iterlim = 200,
+                                        cure_only = NULL, latency_only = NULL) {
+  if (length(cure_only) || length(latency_only)) {
+    model <- mixcure_profile_model(formula, data, init0, cure_only, latency_only)
+    fit <- mixcure_profile_fit(model, pl = pl, iterlim = iterlim, hessian = FALSE)
+    restricted_init <- if (is.null(init1)) {
+      fit$estimate
+    } else {
+      mixcure_profile_model(formula, data, init1, cure_only, latency_only)$init
+    }
+
+    test_component <- function(parameters, loglik_name) {
+      tests <- t(vapply(parameters, function(index) {
+        .mixcure_component_lr(model, fit, index, pl, iterlim, restricted_init)
+      }, numeric(3L)))
+      dimnames(tests) <- list(names(parameters), c(loglik_name, "LLR", "Pr(>chisq)"))
+      tests
+    }
+
+    return(structure(list(
+      coefficients = list(
+        cure = test_component(model$cure, "LL.cure"),
+        surv = test_component(model$latency, "LL.surv"),
+        alpha = "NA"
+      ),
+      loglik = -fit$minimum,
+      component_terms = list(cure = names(model$cure), latency = names(model$latency))
+    ), class = c("mixcure.1d.nested.lrt", "list")))
+  }
+
 require(splines)
 require(survival)
 require(abind)
@@ -311,5 +341,22 @@ class(out) <- c('mixcure.1d.nested.lrt', 'list');
 
 return(out);
 
+}
+
+.mixcure_component_lr <- function(model, fit, parameters, pl, iterlim,
+                                  init = fit$estimate) {
+  fixed <- stats::setNames(numeric(length(parameters)), names(model$init)[parameters])
+  constrained <- mixcure_profile_fit(
+    model, pl = pl, init = init, fixed = fixed, iterlim = iterlim, hessian = FALSE
+  )
+  statistic <- 2 * (constrained$minimum - fit$minimum)
+  tolerance <- sqrt(.Machine$double.eps) * max(1, abs(fit$minimum))
+  if (!is.finite(statistic) || statistic < -tolerance) {
+    stop("The constrained and reference fits did not produce a valid likelihood ratio.",
+         call. = FALSE)
+  }
+  statistic <- max(0, statistic)
+  c(-constrained$minimum, statistic,
+    stats::pchisq(statistic, df = length(parameters), lower.tail = FALSE))
 }
 

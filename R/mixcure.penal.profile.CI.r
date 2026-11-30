@@ -9,7 +9,47 @@
 ########## Error checking for cure uppper points iter2;
 ########## maximizer$temp1 is not consistent in and out of iter2 loop;
 
-mixcure.penal.profile.CI <- function(formula, data, init, pl, apct = 0.05, LRT.pval = F, iterlim = 200) {
+mixcure.penal.profile.CI <- function(formula, data, init = NULL, pl = FALSE,
+                                    apct = 0.05, LRT.pval = FALSE, iterlim = 200,
+                                    cure_only = NULL, latency_only = NULL) {
+  if (length(cure_only) || length(latency_only)) {
+    if (!is.numeric(apct) || length(apct) != 1L || !is.finite(apct) || apct <= 0 || apct >= 1) {
+      stop("'apct' must be a single probability strictly between zero and one.", call. = FALSE)
+    }
+    if (!is.logical(LRT.pval) || length(LRT.pval) != 1L || is.na(LRT.pval)) {
+      stop("'LRT.pval' must be TRUE or FALSE.", call. = FALSE)
+    }
+    model <- mixcure_profile_model(formula, data, init, cure_only, latency_only)
+    fit <- mixcure_profile_fit(model, pl = pl, iterlim = iterlim)
+    level <- 1 - apct
+
+    profile_component <- function(parameters) {
+      limits <- t(vapply(parameters, function(parameter) {
+        mixcure_profile_ci(model, fit, parameter, pl = pl, level = level, iterlim = iterlim)
+      }, numeric(2L)))
+      colnames(limits) <- paste0(c("LCI.", "UCI."), 100 * level, "%")
+      estimates <- unname(fit$estimate[parameters])
+      intervals <- cbind(coef = estimates, "exp(coef)" = exp(estimates), limits)
+      rownames(intervals) <- names(parameters)
+      if (LRT.pval) {
+        p_values <- vapply(parameters, function(parameter) {
+          .mixcure_component_lr(model, fit, parameter, pl, iterlim)[3L]
+        }, numeric(1L))
+        intervals <- cbind(intervals, "Pr(>chisq)" = p_values)
+      }
+      intervals
+    }
+
+    shape <- cbind(coef = unname(fit$estimate[model$shape]), loglik = -fit$minimum)
+    rownames(shape) <- "alpha"
+    return(structure(list(
+      coefficients = list(cure = profile_component(model$cure),
+                          surv = profile_component(model$latency), alpha = shape),
+      confidence.level = level,
+      component_terms = list(cure = names(model$cure), latency = names(model$latency))
+    ), class = c("mixcure", "list")))
+  }
+
 require(splines)
 require(survival)
 require(abind)

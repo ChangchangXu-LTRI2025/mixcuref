@@ -6,22 +6,26 @@ mixcure.penal.sep.est
 \description{
 Parameter estimation of MC model with different latency and incidence covariates via a nonlinear minimization function ('nlm'), which utilizes a newton-type algorithm for optimization of all parameters. Optimization is based on either the usual likelihood or the Firth-type penalized likelihood (FT-PL). In the FT-PL method, Jeffry's invariant prior was used for constructing the penalized likelihood.  For hypothesis testing, a simple Wald-type test statistic was employed here, assuming normality of distribution of the estimates. The standard errors are obtained by extracting the diagonals of variance-covariancematrix, calculated by inverting the numeric hessian matrix using nlm.}
 \usage{
-mixcure.penal.sep.est(formula, k.cure, k.surv, data, init, pl, iterlim = 200)
+mixcure.penal.sep.est(formula, k.cure = NULL, k.surv = NULL, data,
+                      init = NULL, pl = FALSE, iterlim = 200,
+                      cure_only = NULL, latency_only = NULL)
 }
 %- maybe also 'usage' for other objects documented here.
 \arguments{
   \item{formula}{
-MC model specification in the form of a conventional survival model, i.e., Surv()~. Note the whatever x variables specified in the latency part of the model are assumed to be also regressed on in the incidence part, and vice versa.
+A shared right-censored survival formula of the form \code{Surv(time, status) ~ covariates}.
 }
   \item{data}{
   a data object in the form of dataframe.
   }
-  \item{k.cure}{list the order of covariate(s) to be excluded from the incidence part.
+  \item{k.cure}{One-based design-matrix column positions to exclude from incidence.
   }
-  \item{k.surv}{list the order of covariate(s) to be excluded from the latency part.
+  \item{k.surv}{One-based design-matrix column positions to exclude from latency.
   }
   \item{init}{
-  a vector of initial values input for the optimization of the vector of parameters specified in the likelihood. Usually, specified in the order of 1) regression parameters for the incidence part, 2) regression parameters for the latency part, and 3) the shape parameter of Weibull hazard function for the latency part.
+  Starting values for the full design, in incidence, latency, and Weibull shape
+  order. The function discards the starting values of excluded coefficients.
+  The default uses zero regression coefficients and a shape of one.
   }
   \item{pl}{
   if TRUE, uses FT-PL; otherwise uses the usual likelihood for the model.
@@ -29,23 +33,28 @@ MC model specification in the form of a conventional survival model, i.e., Surv(
   \item{iterlim}{
   specifies the number of maximum iterations for model parameter optimization. DEFAULT set to 200.
   }
+  \item{cure_only}{Character vector of formula terms used only to model the log odds of cure.}
+  \item{latency_only}{Character vector of formula terms used only to model the log hazard among susceptible individuals.}
 }
 \details{
-1) For categorical variables of 3 or more categories, pre-treatment for transforming it to binary dummy variables are needed, when being specified in the formula.
+Use term names or column positions to assign terms to components. Unassigned
+terms enter both components. Assigning a factor by term name applies to all
+of its contrasts. Column positions count the intercept when present. The
+penalty, covariance matrix, and Wald intervals use the estimated parameters.
 }
 \value{
-The mixcure.penal.est function returns an object of class 'mixcure' that encompasses a list of the followings:
-  \item{coefficients}{contains 3 tables of parameter estimates with standard errors, as well as Wald-type test statistics, p values and interval estimations: i) 'CURE' table for regression parameters of the incidence part; ii) 'SURVIVAL' table for regression parameters of the latency part; iii) 'ALPHA' table for shape parameter of the Weibull baseline hazard function in the latency part.}
-  \item{cov}{variance-covariance matrix of all the parameters in the order of incidence part, latency part and shape parameter.}
-  \item{formula} {formula of fitted model.}
-  \item{init} {initial input values for the parameters.}
-  \item{data} {model fitted data.}
-  \item{loglikelihood} {returns the (penalized) maximum loglikelihood value.}
+An object of class \code{mixcure} with the following elements.
+\describe{
+  \item{coefficients}{Tables for cure coefficients (\code{cure}), latency
+  coefficients (\code{surv}), and Weibull shape (\code{alpha}). The shape
+  table also records the maximized log likelihood or penalized log likelihood.}
+  \item{cov}{Covariance matrix in incidence, latency, and shape order.}
+}
 }
 \references{
-Firth, D. Bias reduction of maximum likelihood estimates. Biometrika 1993; 80, 27–38.
+Firth, D. Bias reduction of maximum likelihood estimates. Biometrika 1993; 80, 27-38.
 
-Xu C, Bull SB. Penalized maximum likelihood inference under the mixture cure model in sparse data. Statistics in Medicine 2023; 42: 2134–2161.
+Xu C, Bull SB. Penalized maximum likelihood inference under the mixture cure model in sparse data. Statistics in Medicine 2023; 42: 2134-2161.
 }
 \author{
 Changchang Xu
