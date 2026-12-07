@@ -47,7 +47,10 @@ likelihood, the confidence level, and the retained design columns.
 \references{Bull (2007). Heinze (2013).}
 \author{Changchang Xu}
 \examples{
-data(ANNbcBMdat1)
-mixcure.penal.profile.CI(survival::Surv(Time, CENS == 1) ~ Her2,
-  data = ANNbcBMdat1, latency_only = "Her2")
+data(Simdata_6var, package = "mixcuref")
+
+mixcure.penal.profile.CI(
+  survival::Surv(Time, CENS == 1) ~ Subtype_1,
+  data = Simdata_6var, latency_only = "Subtype_1"
+)
 }

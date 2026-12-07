@@ -71,38 +71,18 @@ ii) coef.mixcure
 %% ~~objects to See Also as \code{\link{help}}, ~~~
 }
 \examples{
-# Begin Example
+data(Simdata_6var, package = "mixcuref")
 
-# High event rate, univariate
-data(ANNbcBMdat1)
-# Fit the MC model using maximum likelihoodlizards.
-mc.mle1 <- mixcure.penal.est(Surv(Time, CENS == 1) ~ Her2,data=ANNbcBMdat1,init=c(1,-0.1,-10,1,1), pl=F)
-# Now the bias-reduced fit:
-mc.ple1 <- mixcure.penal.est(Surv(Time, CENS == 1) ~ Her2,data=ANNbcBMdat1,init=c(1,-0.1,-10,1,1), pl=T)
-
-mc.mle1$coefficients
-mc.ple1$coefficients
-
-# Relatively low event rate, univariate
-data(ANNbcBMdat2)
-# Fit the MC model using maximum likelihoodlizards.
-mc.mle2 <- mixcure.penal.est(Surv(Time, CENS == 1) ~ Her2,data=ANNbcBMdat2,init=c(1,-0.1,-10,1,0.1), pl=F)
-# Now the bias-reduced fit:
-mc.ple2 <- mixcure.penal.est(Surv(Time, CENS == 1) ~ Her2,data=ANNbcBMdat2,init=c(1,-0.1,-10,1,0.1), pl=T)
-
-mc.mle2$coefficients
-mc.ple2$coefficients
-
-# Low event rate, 5 variable
-data(ANNbcBMdat5)
-# Fit the MC model using maximum likelihoodlizards.
-mc.mle5 <- mixcure.penal.est(Surv(Time, CENS == 1) ~ Her2 + LuminalA +TN +MENS0 + TUMCT,data=ANNbcBMdat5,init=c(5,rep(0,5),-10,rep(0,5),0.1), pl=F)
-# Now the bias-reduced fit:
-mc.ple5 <- mixcure.penal.est(Surv(Time, CENS == 1) ~ Her2 + LuminalA +TN +MENS0 + TUMCT,data=ANNbcBMdat5,init=c(5,rep(0,5),-10,rep(0,5),0.1), pl=T)
-
-mc.mle5$coefficients
-mc.ple5$coefficients
-
-
-
+# Subtype_1 enters the cure model and Clinical_factor_1 enters the latency model.
+formula <- survival::Surv(Time, CENS == 1) ~ Subtype_1 + Clinical_factor_1
+fit_ml <- mixcure.penal.sep.est(
+  formula, data = Simdata_6var, cure_only = "Subtype_1",
+  latency_only = "Clinical_factor_1"
+)
+fit_ple <- mixcure.penal.sep.est(
+  formula, data = Simdata_6var, cure_only = "Subtype_1",
+  latency_only = "Clinical_factor_1", pl = TRUE
+)
+fit_ml$coefficients
+fit_ple$coefficients
 }

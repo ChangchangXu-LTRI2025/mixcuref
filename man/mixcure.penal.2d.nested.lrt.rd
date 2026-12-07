@@ -48,7 +48,10 @@ lists the retained cure and latency columns.
 \references{Heinze (2020). Firth (1993).}
 \author{Changchang Xu}
 \examples{
-data(ANNbcBMdat1)
-mixcure.penal.2d.nested.lrt(survival::Surv(Time, CENS == 1) ~ Her2,
-  data = ANNbcBMdat1, latency_only = "Her2")
+data(Simdata_6var, package = "mixcuref")
+
+mixcure.penal.2d.nested.lrt(
+  survival::Surv(Time, CENS == 1) ~ Subtype_1,
+  data = Simdata_6var, latency_only = "Subtype_1"
+)
 }
