@@ -15,14 +15,14 @@ mixcure.penal.profile.CI(formula, data, init = NULL, pl = FALSE,
   \item{formula}{A right-censored survival formula containing every candidate covariate.}
   \item{data}{A data frame containing the response and covariates.}
   \item{init}{Initial parameters in incidence, latency, and Weibull shape order.
-  Include a position for each design column in both components even if a term is
-  restricted to one component. The component-specific path uses default initial
-  values when this is \code{NULL}. Supply starting values when using the original
-  shared-design path.}
+  For a component-specific model, the vector can contain all shared-model
+  parameters or only the retained parameters. If \code{NULL}, default starting
+  values are used. Supplying a numeric vector in the shared model uses the
+  original shared-design algorithm.}
   \item{pl}{Use Firth-type penalized likelihood if \code{TRUE}.}
   \item{apct}{Total tail probability for the intervals.}
   \item{LRT.pval}{If \code{TRUE}, include the one-degree-of-freedom likelihood-ratio
-  test p-value for each coefficient in a component-specific fit.}
+  test p-value for each coefficient.}
   \item{iterlim}{Maximum number of iterations for each optimizer call.}
   \item{cure_only}{Character vector of formula terms to include in the cure
   predictor only. A factor term selects all its contrast columns.}
@@ -30,7 +30,7 @@ mixcure.penal.profile.CI(formula, data, init = NULL, pl = FALSE,
   latency predictor only. All other columns remain shared.}
 }
 \details{
-For a component-specific fit, each interval fixes one retained coefficient
+Each interval fixes one retained coefficient
 and profiles over the other parameters. The endpoints use a one-degree-of-freedom
 chi-square cutoff. Under penalization the reference and constrained objectives
 both use the information matrix for the selected model, including the fixed
@@ -40,7 +40,8 @@ from that model and its penalty.
 \value{
 An object of class \code{"mixcure"}. Its \code{coefficients} list contains
 the cure and latency tables with coefficient estimates, exponentiated estimates,
-and interval endpoints. For a component-specific model, the output also reports
+and interval endpoints. With default starting values or a component-specific
+model, the output also reports
 the estimated Weibull shape, the reference log likelihood or penalized log
 likelihood, the confidence level, and the retained design columns.
 }
@@ -48,9 +49,13 @@ likelihood, the confidence level, and the retained design columns.
 \author{Changchang Xu}
 \examples{
 data(Simdata_6var, package = "mixcuref")
+simdata <- transform(Simdata_6var, age10 = (AGE - 55) / 10)
+model_formula <- survival::Surv(Time, CENS == 1) ~
+  age10 + Subtype_1 + Subtype_2 + Subtype_3 +
+  Clinical_factor_1 + Clinical_factor_2
 
-mixcure.penal.profile.CI(
-  survival::Surv(Time, CENS == 1) ~ Subtype_1,
-  data = Simdata_6var, latency_only = "Subtype_1"
-)
+\donttest{
+# Profiling all shared coefficients requires repeated constrained fits.
+mixcure.penal.profile.CI(model_formula, data = simdata)
+}
 }

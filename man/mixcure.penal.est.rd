@@ -68,31 +68,24 @@ ii) coef.mixcure
 }
 \examples{
 data(Simdata_6var, package = "mixcuref")
+simdata <- transform(Simdata_6var, age10 = (AGE - 55) / 10)
+model_formula <- survival::Surv(Time, CENS == 1) ~
+  age10 + Subtype_1 + Subtype_2 + Subtype_3 +
+  Clinical_factor_1 + Clinical_factor_2
 
-# Fit a univariate mixture cure model by maximum likelihood and Firth penalization.
-single <- survival::Surv(Time, CENS == 1) ~ Subtype_1
-init_single <- c(3, 0, -5, 0, 1.5)
-fit_ml <- mixcure.penal.est(single, data = Simdata_6var, init = init_single)
-fit_ple <- mixcure.penal.est(single, data = Simdata_6var, init = init_single,
+# Use all six covariates in both components, with AGE measured per 10 years.
+init <- c(3, rep(0, 6), -5, rep(0, 6), 1.5)
+fit_ml <- mixcure.penal.est(model_formula, data = simdata, init = init)
+fit_ple <- mixcure.penal.est(model_formula, data = simdata, init = init,
                             pl = TRUE)
 fit_ml$coefficients
 fit_ple$coefficients
 
-# Assign different predictors to the cure and latency components.
+# Keep four shared covariates. Include Subtype_1 only in the cure
+# component and Clinical_factor_1 only in the latency component.
 fit_split <- mixcure.penal.est(
-  survival::Surv(Time, CENS == 1) ~ Subtype_1 + Clinical_factor_1,
-  data = Simdata_6var, cure_only = "Subtype_1",
+  model_formula, data = simdata, cure_only = "Subtype_1",
   latency_only = "Clinical_factor_1"
 )
-
-# Fit a multivariable model with all six covariates.
-simdata <- transform(Simdata_6var, age10 = (AGE - 55) / 10)
-multiple <- survival::Surv(Time, CENS == 1) ~
-  age10 + Subtype_1 + Subype_2 + Subtype_3 + Clinical_factor_1 + Clinical_factor_2
-init_multiple <- c(3, rep(0, 6), -5, rep(0, 6), 1.5)
-fit_multiple_ml <- mixcure.penal.est(multiple, data = simdata, init = init_multiple)
-fit_multiple_ple <- mixcure.penal.est(multiple, data = simdata, init = init_multiple,
-                                     pl = TRUE)
-fit_multiple_ml$coefficients
-fit_multiple_ple$coefficients
+fit_split$coefficients
 }

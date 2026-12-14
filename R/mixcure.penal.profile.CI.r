@@ -12,7 +12,7 @@
 mixcure.penal.profile.CI <- function(formula, data, init = NULL, pl = FALSE,
                                     apct = 0.05, LRT.pval = FALSE, iterlim = 200,
                                     cure_only = NULL, latency_only = NULL) {
-  if (length(cure_only) || length(latency_only)) {
+  if (is.null(init) || length(cure_only) || length(latency_only)) {
     if (!is.numeric(apct) || length(apct) != 1L || !is.finite(apct) || apct <= 0 || apct >= 1) {
       stop("'apct' must be a single probability strictly between zero and one.", call. = FALSE)
     }

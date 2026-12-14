@@ -72,17 +72,16 @@ ii) coef.mixcure
 }
 \examples{
 data(Simdata_6var, package = "mixcuref")
+simdata <- transform(Simdata_6var, age10 = (AGE - 55) / 10)
+model_formula <- survival::Surv(Time, CENS == 1) ~
+  age10 + Subtype_1 + Subtype_2 + Subtype_3 +
+  Clinical_factor_1 + Clinical_factor_2
 
-# Subtype_1 enters the cure model and Clinical_factor_1 enters the latency model.
-formula <- survival::Surv(Time, CENS == 1) ~ Subtype_1 + Clinical_factor_1
-fit_ml <- mixcure.penal.sep.est(
-  formula, data = Simdata_6var, cure_only = "Subtype_1",
-  latency_only = "Clinical_factor_1"
-)
-fit_ple <- mixcure.penal.sep.est(
-  formula, data = Simdata_6var, cure_only = "Subtype_1",
-  latency_only = "Clinical_factor_1", pl = TRUE
-)
+# Fit both components with the same six covariates.
+init <- c(3, rep(0, 6), -5, rep(0, 6), 1.5)
+fit_ml <- mixcure.penal.sep.est(model_formula, data = simdata, init = init)
+fit_ple <- mixcure.penal.sep.est(model_formula, data = simdata,
+                                init = init, pl = TRUE)
 fit_ml$coefficients
 fit_ple$coefficients
 }

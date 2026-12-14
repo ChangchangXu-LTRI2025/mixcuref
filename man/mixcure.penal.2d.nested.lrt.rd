@@ -49,9 +49,19 @@ lists the retained cure and latency columns.
 \author{Changchang Xu}
 \examples{
 data(Simdata_6var, package = "mixcuref")
+simdata <- transform(Simdata_6var, age10 = (AGE - 55) / 10)
+model_formula <- survival::Surv(Time, CENS == 1) ~
+  age10 + Subtype_1 + Subtype_2 + Subtype_3 +
+  Clinical_factor_1 + Clinical_factor_2
+
+init <- c(3, rep(0, 6), -5, rep(0, 6), 1.5)
+fit_ml <- mixcure.penal.est(model_formula, data = simdata, init = init)
+estimates <- fit_ml$coefficients
+start <- c(estimates$cure[, "coef"], estimates$surv[, "coef"],
+           estimates$alpha[, "coef"])
 
 mixcure.penal.2d.nested.lrt(
-  survival::Surv(Time, CENS == 1) ~ Subtype_1,
-  data = Simdata_6var, latency_only = "Subtype_1"
+  model_formula, data = simdata, init = start,
+  loglik = estimates$alpha[, "loglik"]
 )
 }

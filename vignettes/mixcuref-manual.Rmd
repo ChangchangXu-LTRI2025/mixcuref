@@ -36,89 +36,72 @@ The main user-facing functions are:
 
 # Package data
 
-The package includes three real breast cancer datasets:
-
-- `ANNbcBMdat1`: high event rate, univariate example
-- `ANNbcBMdat2`: lower event rate, univariate example
-- `ANNbcBMdat5`: lower event rate, multivariable example
+The package includes `Simdata_6var`, a simulated dataset with 1,000 observations and 50 events. It contains AGE, three subtype indicators, and two clinical factors. In the examples, `age10` expresses age relative to 55 in units of 10 years.
 
 # Fitting a mixture cure model
 
-A mixture cure model is specified using a standard survival formula `Surv(time, status) ~ covariates`. Covariates are used in both the cure and latency components.
+A mixture cure model is specified using a standard survival formula `Surv(time, status) ~ covariates`. The examples use all six covariates in both the cure and latency components.
 
 ```{r}
 library(mixcuref)
-library(survival)
 
-data(ANNbcBMdat1)
+data(Simdata_6var, package = "mixcuref")
+simdata <- transform(Simdata_6var, age10 = (AGE - 55) / 10)
+model_formula <- survival::Surv(Time, CENS == 1) ~
+  age10 + Subtype_1 + Subtype_2 + Subtype_3 +
+  Clinical_factor_1 + Clinical_factor_2
 
-fit_mle <- mixcure.penal.est(
-  Surv(Time, CENS == 1) ~ Her2,
-  data = ANNbcBMdat1,
-  init = c(1, -0.1, -10, 1, 1),
-  pl = FALSE
-)
-
-fit_ftpl <- mixcure.penal.est(
-  Surv(Time, CENS == 1) ~ Her2,
-  data = ANNbcBMdat1,
-  init = c(1, -0.1, -10, 1, 1),
-  pl = TRUE
-)
+init <- c(3, rep(0, 6), -5, rep(0, 6), 1.5)
+fit_mle <- mixcure.penal.est(model_formula, data = simdata, init = init)
+fit_ftpl <- mixcure.penal.est(model_formula, data = simdata, init = init,
+                             pl = TRUE)
 
 fit_mle$coefficients
 fit_ftpl$coefficients
 ```
 
-# Multivariable example
+# Fitting with the component-design interface
 
 ```{r}
-data(ANNbcBMdat5)
+fit_sep <- mixcure.penal.sep.est(model_formula, data = simdata,
+                                init = init, pl = TRUE)
 
-fit5 <- mixcure.penal.est(
-  Surv(Time, CENS == 1) ~ Her2 + LuminalA + TN + MENS0 + TUMCT,
-  data = ANNbcBMdat5,
-  init = c(5, rep(0, 5), -10, rep(0, 5), 0.1),
-  pl = TRUE
-)
-
-fit5$coefficients
-coef(fit5)
-vcov(fit5)
+fit_sep$coefficients
+fit_sep$cov
 ```
 
 # Profile-likelihood confidence intervals
 
 ```{r}
-plci1 <- mixcure.penal.profile.CI(
-  Surv(Time, CENS == 1) ~ Her2,
-  data = ANNbcBMdat1,
-  init = c(1, -0.1, -10, 1, 1),
-  pl = FALSE,
-  apct = 0.05
-)
-
-plci1$coefficients
+plci <- mixcure.penal.profile.CI(model_formula, data = simdata)
+plci$coefficients
 ```
 
 # Nested likelihood-ratio tests
 
+Use the maximum-likelihood estimates as starting values for the constrained fits.
+
 ```{r}
-lrt1 <- mixcure.penal.1d.nested.lrt(
-  Surv(Time, CENS == 1) ~ Her2,
-  data = ANNbcBMdat1,
-  init = c(1, -0.1, -10, 1, 1),
-  pl = FALSE,
-  loglik = fit_mle$loglikelihood
+estimates <- fit_mle$coefficients
+start <- c(estimates$cure[, "coef"], estimates$surv[, "coef"],
+           estimates$alpha[, "coef"])
+lrt_1df <- mixcure.penal.1d.nested.lrt(
+  model_formula, data = simdata, init0 = start, init1 = start
+)
+lrt_2df <- mixcure.penal.2d.nested.lrt(
+  model_formula, data = simdata, init = start,
+  loglik = estimates$alpha[, "loglik"]
 )
 
-lrt1
+lrt_1df$coefficients
+lrt_2df$coefficients
 ```
 
 # Separation diagnostics
 
 ```{r}
-sep_diag <- separation.detection(fit5, pl = TRUE, nsteps = 20)
+model <- list(formula = model_formula, data = simdata, init = start)
+sep_diag <- separation.detection(model, pl = FALSE, nsteps = 15L)
 sep_diag
 ```
 
@@ -127,28 +110,30 @@ sep_diag
 `mixcuref` can still be used directly, but it also provides helper functions that support the `Mixcuref.Meta` package.
 
 ```{r}
+covariates <- ~ age10 + Subtype_1 + Subtype_2 + Subtype_3 +
+  Clinical_factor_1 + Clinical_factor_2
 fit_from_helper <- fit_mixture_cure(
-  incidence = ~ Her2,
-  latency = ~ Her2,
-  time = ANNbcBMdat1$Time,
-  status = ANNbcBMdat1$CENS,
-  data = ANNbcBMdat1,
-  control = list(pl = FALSE)
+  incidence = covariates,
+  latency = covariates,
+  time = simdata$Time,
+  status = simdata$CENS,
+  data = simdata,
+  control = list(init = init, pl = FALSE)
 )
 
 fit_from_helper
 ```
 
 ```{r}
-# spec is a model specification object created by Mixcuref.Meta
-# mixcuref_fit(spec, control = list(pl = FALSE))
+# spec is a model specification object created by Mixcuref.Meta.
+# mixcuref_fit(spec, control = list(init = init, pl = FALSE))
 ```
 
 # Notes
 
 - `pl = FALSE` requests standard maximum likelihood.
 - `pl = TRUE` requests Firth-type penalized likelihood.
-- Initial values must be supplied in the order: cure coefficients, survival coefficients, Weibull shape parameter.
+- When supplying initial values, use this order: cure coefficients, survival coefficients, Weibull shape parameter.
 - For categorical covariates with more than two categories, create dummy variables before fitting.
 
 # Session information
@@ -168,7 +153,10 @@ desc_field <- function(pkg, field) {
 
 pkg_table <- data.frame(
   Package = pkgs,
-  Version = sapply(pkgs, function(x) as.character(packageVersion(x))),
+  Version = vapply(pkgs, function(x) {
+    tryCatch(as.character(utils::packageVersion(x)),
+             error = function(e) "Not installed")
+  }, character(1)),
   Built   = sapply(pkgs, desc_field, field = "Built"),
   Remote  = sapply(pkgs, desc_field, field = "RemoteSha"),
   row.names = NULL,
